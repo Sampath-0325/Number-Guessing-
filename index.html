@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Number Guessing Pro — A premium number guessing game with achievements, leaderboards, and multiple difficulty levels.">
+    <meta name="theme-color" content="#0a0e1a">
+    <meta property="og:title" content="Number Guessing Pro">
+    <meta property="og:description" content="Can you guess the secret number? Test your intuition across 4 difficulty levels.">
+    <meta property="og:type" content="website">
+
+    <title>Number Guessing Pro — Test Your Intuition</title>
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- Animated Particle Background -->
+    <canvas id="particleCanvas" aria-hidden="true"></canvas>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <!-- Win/Lose Modal -->
+    <div class="modal-overlay" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal">
+            <div class="modal__icon" id="modalIcon">🎉</div>
+            <h2 class="modal__title" id="modalTitle">Congratulations!</h2>
+            <p class="modal__subtitle" id="modalSubtitle">You guessed the number!</p>
+
+            <div class="modal__stats">
+                <div>
+                    <div class="modal__stat-label">Score</div>
+                    <div class="modal__stat-value" id="modalScore">0</div>
+                </div>
+                <div>
+                    <div class="modal__stat-label">Attempts</div>
+                    <div class="modal__stat-value" id="modalAttempts">0</div>
+                </div>
+                <div>
+                    <div class="modal__stat-label">Time Left</div>
+                    <div class="modal__stat-value" id="modalTime">0s</div>
+                </div>
+            </div>
+
+            <div class="modal__actions">
+                <button class="btn btn--primary" id="modalPlayAgain">
+                    🔄 Play Again
+                </button>
+                <button class="btn btn--ghost" id="modalClose">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <main class="app-container">
+
+        <!-- Header -->
+        <header class="app-header animate-in delay-1">
+            <div>
+                <h1 class="app-header__title">🎯 Number Guessing Pro</h1>
+                <p class="app-header__subtitle">Test your intuition. Climb the leaderboard.</p>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="soundToggle" aria-label="Toggle sound" title="Toggle Sound">
+                    🔊
+                </button>
+                <button class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle Theme">
+                    🌙
+                </button>
+            </div>
+        </header>
+
+        <!-- Setup Panel -->
+        <section class="setup-panel animate-in delay-2" aria-label="Game setup">
+
+            <input
+                type="text"
+                id="playerName"
+                class="input-field"
+                placeholder="👤 Your Name"
+                maxlength="20"
+                autocomplete="off"
+                aria-label="Player name">
+
+            <select id="difficulty" class="input-field" aria-label="Difficulty level">
+                <option value="easy">🟢 Easy (1–50)</option>
+                <option value="medium" selected>🟡 Medium (1–100)</option>
+                <option value="hard">🟠 Hard (1–500)</option>
+                <option value="expert">🔴 Expert (1–1000)</option>
+            </select>
+
+            <button class="btn btn--primary" id="startBtn">
+                🚀 Start Game
+            </button>
+
+        </section>
+
+        <!-- Dashboard -->
+        <section class="dashboard animate-in delay-3" aria-label="Game statistics dashboard">
+
+            <div class="glass-card stat-card stat-card--score">
+                <div class="stat-card__label">Score</div>
+                <div class="stat-card__value" id="score">0</div>
+                <div class="stat-card__sub" id="scoreSub">Start a game</div>
+            </div>
+
+            <div class="glass-card stat-card stat-card--attempts">
+                <div class="stat-card__label">Attempts</div>
+                <div class="stat-card__value" id="attempts">0</div>
+                <div class="stat-card__sub" id="attemptsSub">— / —</div>
+            </div>
+
+            <div class="glass-card stat-card stat-card--timer">
+                <div class="stat-card__label">Timer</div>
+                <div class="stat-card__value" id="timer">—</div>
+                <div class="stat-card__sub">seconds left</div>
+            </div>
+
+        </section>
+
+        <!-- Game Area -->
+        <section class="glass-card game-area animate-in delay-4" aria-label="Game play area">
+
+            <h2 class="game-area__prompt" id="rangeText">
+                Ready to Play?
+            </h2>
+            <p class="game-area__range" id="rangeDetail"></p>
+
+            <div class="guess-input-group">
+                <input
+                    type="number"
+                    id="guessInput"
+                    class="input-field"
+                    placeholder="???"
+                    disabled
+                    autocomplete="off"
+                    aria-label="Enter your guess">
+                <button class="btn btn--success" id="guessBtn" disabled>
+                    ✨ Submit Guess
+                </button>
+            </div>
+
+            <div class="hint-display" id="hint" role="status" aria-live="polite">
+                Press "Start Game" to begin
+            </div>
+
+            <!-- Heat Bar -->
+            <div class="heat-bar" aria-label="Proximity indicator">
+                <div class="heat-bar__fill" id="heatFill"></div>
+            </div>
+            <div class="heat-bar__labels">
+                <span>❄️ Cold</span>
+                <span>🔥 Hot</span>
+            </div>
+
+            <!-- Guess History -->
+            <div class="history-section" id="historySection">
+                <h3 class="history-section__title">Guess History</h3>
+                <ul class="guess-list" id="guessHistory" aria-label="Previous guesses"></ul>
+            </div>
+
+            <!-- Keyboard Hints -->
+            <div class="shortcut-hints">
+                <span><kbd class="kbd">Enter</kbd> Submit</span>
+                <span><kbd class="kbd">R</kbd> Restart</span>
+                <span><kbd class="kbd">Esc</kbd> Close Modal</span>
+            </div>
+
+        </section>
+
+        <!-- Achievements Section -->
+        <section class="glass-card achievements-section animate-in delay-5" aria-label="Achievements">
+            <h2 class="section-title">🏅 Achievements</h2>
+            <div class="achievement-grid" id="achievementContainer"></div>
+        </section>
+
+        <!-- Stats & Leaderboard Grid -->
+        <div class="bottom-grid">
+
+            <!-- Statistics -->
+            <section class="glass-card stats-panel animate-in delay-6" aria-label="Player statistics">
+                <h2 class="section-title">📊 Statistics</h2>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-item__label">Games Played</span>
+                        <span class="stat-item__value" id="gamesPlayed">0</span>
+                    </div>
+
+                    <div class="stat-item">
+                        <span class="stat-item__label">Wins</span>
+                        <span class="stat-item__value" id="wins">0</span>
+                    </div>
+
+                    <div class="stat-item">
+                        <span class="stat-item__label">Losses</span>
+                        <span class="stat-item__value" id="losses">0</span>
+                    </div>
+
+                    <div class="stat-item">
+                        <span class="stat-item__label">Best Score</span>
+                        <span class="stat-item__value" id="bestScore">0</span>
+                    </div>
+
+                    <div class="stat-item">
+                        <span class="stat-item__label">Win Streak</span>
+                        <span class="stat-item__value" id="winStreak">0</span>
+                    </div>
+
+                    <div class="stat-item">
+                        <span class="stat-item__label">Best Streak</span>
+                        <span class="stat-item__value" id="bestStreak">0</span>
+                    </div>
+
+                    <!-- Win Rate Bar -->
+                    <div class="winrate-bar">
+                        <div class="winrate-bar__track">
+                            <div class="winrate-bar__fill" id="winRateFill" style="width: 0%"></div>
+                        </div>
+                        <div class="winrate-bar__label" id="winRateLabel">Win Rate: 0%</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Leaderboard -->
+            <section class="glass-card leaderboard-panel animate-in delay-7" aria-label="Leaderboard">
+                <h2 class="section-title">🏆 Leaderboard</h2>
+                <ul class="leaderboard-list" id="leaderboardList"></ul>
+                <div class="leaderboard-footer" id="leaderboardFooter"></div>
+            </section>
+
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer animate-in delay-8">
+            <p>Number Guessing Pro &bull; Built with ❤️ &bull; &copy; 2026</p>
+        </footer>
+
+    </main>
+
+    <!-- Scripts (order matters: utilities → features → game engine) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="js/particles.js"></script>
+    <script src="js/sounds.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/stats.js"></script>
+    <script src="js/leaderboard.js"></script>
+    <script src="js/achievements.js"></script>
+    <script src="js/game.js"></script>
+
+</body>
+
+</html>
